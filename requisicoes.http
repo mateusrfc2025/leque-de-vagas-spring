@@ -1,11 +1,21 @@
 ### =========================================================
 ### VAGAS
+### (ids e totais valem para um banco recém-carregado; no seu banco podem variar)
 ### =========================================================
 
-### listar — 200, 12 vagas
+### listar — 200, página 0 com 5 vagas, totalDePaginas 3, cada vaga com "tecnologias" — 1 select de vagas + 1 count
 GET http://localhost:8080/vagas
 
-### uma que existe — 200
+### página 1, 3 por página, ordenado por título — 200, pagina 1, totalDePaginas 4
+GET http://localhost:8080/vagas?page=1&size=3&sort=titulo,asc
+
+### ordenar por campo que não existe — 400 "Parâmetro inválido" (antes era 500)
+GET http://localhost:8080/vagas?sort=salario
+
+### pedir 1000 por página — 200, mas "tamanho" volta 20 (o teto)
+GET http://localhost:8080/vagas?size=1000
+
+### uma que existe — 200, 1 select
 GET http://localhost:8080/vagas/1
 
 ### id que não existe — 404
@@ -14,7 +24,7 @@ GET http://localhost:8080/vagas/999
 ### id que nem é número — 400 em Problem Details
 GET http://localhost:8080/vagas/abc
 
-### criar — 201, Location: /vagas/13
+### criar — 201, Location: /vagas/13, tecnologias ["Java", "Kotlin"] (nome limpo e em ordem)
 POST http://localhost:8080/vagas
 Content-Type: application/json
 
@@ -25,7 +35,8 @@ Content-Type: application/json
   "senioridade": "Pleno",
   "local": "Remoto",
   "aceitaIniciante": false,
-  "empresaSlug": "tucano-systems"
+  "empresaSlug": "tucano-systems",
+  "tecnologias": ["Kotlin", "java "]
 }
 
 ### criar sem titulo — 400, listando os campos inválidos
@@ -41,18 +52,87 @@ Content-Type: application/json
   "empresaSlug": "tucano-systems"
 }
 
-### trocar — 200
+### criar com empresa que não existe — 400 em campos.empresaSlug
+POST http://localhost:8080/vagas
+Content-Type: application/json
+
+{
+  "titulo": "Vaga fantasma",
+  "area": "Back-end",
+  "senioridade": "Pleno",
+  "aceitaIniciante": false,
+  "empresaSlug": "empresa-fantasma"
+}
+
+### criar com tecnologia desconhecida — 400 em campos.tecnologias
+POST http://localhost:8080/vagas
+Content-Type: application/json
+
+{
+  "titulo": "Pessoa Desenvolvedora Cobol",
+  "area": "Back-end",
+  "senioridade": "Sênior",
+  "aceitaIniciante": false,
+  "empresaSlug": "tucano-systems",
+  "tecnologias": ["Cobol"]
+}
+
+### criar com tecnologia em branco — 400 em campos["tecnologias[0]"]
+POST http://localhost:8080/vagas
+Content-Type: application/json
+
+{
+  "titulo": "Vaga com tecnologia vazia",
+  "area": "Back-end",
+  "senioridade": "Pleno",
+  "aceitaIniciante": false,
+  "empresaSlug": "tucano-systems",
+  "tecnologias": [" "]
+}
+
+### trocar — 200, sem LazyInitializationException; no log aparece um "update" (sem chamar save)
 PUT http://localhost:8080/vagas/1
 Content-Type: application/json
 
 {
-  "titulo": "Pessoa Desenvolvedora Front-end Pleno",
+  "titulo": "Pessoa Desenvolvedora Front-end Júnior",
   "descricao": "Telas do produto em React e Next.js, pareando com gente mais experiente.",
   "area": "Front-end",
-  "senioridade": "Pleno",
+  "senioridade": "Júnior",
   "local": "Remoto",
-  "aceitaIniciante": false,
-  "empresaSlug": "aurora-tech"
+  "aceitaIniciante": true,
+  "empresaSlug": "aurora-tech",
+  "tecnologias": ["HTML", "CSS", "JavaScript", "React"]
+}
+
+### trocar de novo, igualzinho — 200, e o log NÃO mostra update (nada mudou)
+PUT http://localhost:8080/vagas/1
+Content-Type: application/json
+
+{
+  "titulo": "Pessoa Desenvolvedora Front-end Júnior",
+  "descricao": "Telas do produto em React e Next.js, pareando com gente mais experiente.",
+  "area": "Front-end",
+  "senioridade": "Júnior",
+  "local": "Remoto",
+  "aceitaIniciante": true,
+  "empresaSlug": "aurora-tech",
+  "tecnologias": ["HTML", "CSS", "JavaScript", "React"]
+}
+
+### trocar as tecnologias da vaga 5 — 200, o conjunto inteiro é substituído
+PUT http://localhost:8080/vagas/5
+Content-Type: application/json
+
+{
+  "titulo": "Pessoa Desenvolvedora Java Júnior",
+  "descricao": "Desenvolvimento de sistemas utilizando Java",
+  "area": "Back-end",
+  "senioridade": "Júnior",
+  "local": "Remoto",
+  "aceitaIniciante": true,
+  "empresaSlug": "tucano-systems",
+  "tecnologias": ["Java", "Kotlin", "Docker"]
 }
 
 ### apagar — 204
@@ -60,6 +140,9 @@ DELETE http://localhost:8080/vagas/12
 
 ### apagar de novo — 404
 DELETE http://localhost:8080/vagas/12
+
+### apagar vaga que tem candidatura (vaga 4, da Ana) — 409 (a chave estrangeira recusa)
+DELETE http://localhost:8080/vagas/4
 
 
 ### =========================================================
@@ -69,11 +152,23 @@ DELETE http://localhost:8080/vagas/12
 ### listar — 200 (5 empresas)
 GET http://localhost:8080/empresas
 
+### filtrar pelo nome — 200, inclui a Aurora Tech (like no banco)
+GET http://localhost:8080/empresas?nome=aur
+
+### filtrar por nome que não existe — 200 com []
+GET http://localhost:8080/empresas?nome=xyz
+
 ### uma que existe — 200, com "id"
 GET http://localhost:8080/empresas/aurora-tech
 
 ### uma que NÃO existe — 404
 GET http://localhost:8080/empresas/nao-existe
+
+### vagas da empresa — 200, 2 vagas, 2 selects (empresa + vagas com join)
+GET http://localhost:8080/empresas/coral-labs/vagas
+
+### vagas de empresa que não existe — 404
+GET http://localhost:8080/empresas/nao-existe/vagas
 
 ### criar — 201, Location: /empresas/jangada-dev
 POST http://localhost:8080/empresas
@@ -81,23 +176,38 @@ Content-Type: application/json
 
 { "nome": "Jangada Dev", "slug": "jangada-dev", "site": "https://jangada.dev", "descricao": "Consultoria em software." }
 
-### slug repetido — 409
+### slug repetido — 409 "Empresa aurora-tech já existe."
 POST http://localhost:8080/empresas
 Content-Type: application/json
 
-{ "nome": "Jangada Dev", "slug": "jangada-dev", "site": "https://jangada.dev", "descricao": "repetida" }
+{ "nome": "Aurora de novo", "slug": "aurora-tech", "site": "https://aurora.tech", "descricao": "repetida" }
 
 ### slug com maiúscula — 400
 POST http://localhost:8080/empresas
 Content-Type: application/json
 
-{ "nome": "Jangada Dev", "slug": "Jangada-Dev", "site": "https://jangada.dev", "descricao": "x" }
+{ "nome": "Empresa X", "slug": "Empresa-X", "site": "https://x.dev", "descricao": "x" }
+
+### vagas de empresa sem vagas — 200 com []
+GET http://localhost:8080/empresas/jangada-dev/vagas
 
 ### apagar — 204
 DELETE http://localhost:8080/empresas/jangada-dev
 
 ### apagar de novo — 404
 DELETE http://localhost:8080/empresas/jangada-dev
+
+### apagar empresa com vagas — 409 "Recurso em uso", dizendo quantas vagas (um select count no log)
+DELETE http://localhost:8080/empresas/aurora-tech
+
+### criar empresa vazia — 201
+POST http://localhost:8080/empresas
+Content-Type: application/json
+
+{ "nome": "Vazia", "slug": "vazia" }
+
+### apagar empresa vazia — 204
+DELETE http://localhost:8080/empresas/vazia
 
 
 ### =========================================================
@@ -132,7 +242,7 @@ Content-Type: application/json
 PUT http://localhost:8080/pessoas/1
 Content-Type: application/json
 
-{ "nome": "Ana Nogueira", "email": "ana@exemplo.com", "area": "Dados", "senioridade": "Pleno" }
+{ "nome": "Ana Nogueira", "email": "ana@exemplo.com", "area": "Front-end", "senioridade": "Júnior" }
 
 ### trocar uma que não existe — 404
 PUT http://localhost:8080/pessoas/999
@@ -140,11 +250,11 @@ Content-Type: application/json
 
 { "nome": "Ninguém", "email": "ninguem@exemplo.com", "area": "Dados", "senioridade": "Pleno" }
 
-### apagar — 204
-DELETE http://localhost:8080/pessoas/6
+### apagar a pessoa criada acima (sem candidaturas) — 204
+DELETE http://localhost:8080/pessoas/7
 
 ### apagar de novo — 404
-DELETE http://localhost:8080/pessoas/6
+DELETE http://localhost:8080/pessoas/7
 
 ### corpo vazio — 400
 POST http://localhost:8080/pessoas
@@ -166,7 +276,72 @@ Content-Type: application/json
 
 
 ### =========================================================
-### BUSCA (frente 4 — olhe o log e conte os SELECTs)
+### CANDIDATURAS
+### =========================================================
+
+### candidaturas da Ana — 200, 2 itens (2 selects: existe a pessoa? + candidaturas com vaga e empresa)
+GET http://localhost:8080/pessoas/1/candidaturas
+
+### pessoa que não existe — 404
+GET http://localhost:8080/pessoas/99/candidaturas
+
+### Bruno se candidata à vaga 6 — 201, Location: /pessoas/2/candidaturas/5
+POST http://localhost:8080/pessoas/2/candidaturas
+Content-Type: application/json
+
+{ "vagaId": 6 }
+
+### de novo, a mesma vaga — 409 (a restrição única do banco recusa)
+POST http://localhost:8080/pessoas/2/candidaturas
+Content-Type: application/json
+
+{ "vagaId": 6 }
+
+### vaga que não existe — 400 em campos.vagaId
+POST http://localhost:8080/pessoas/2/candidaturas
+Content-Type: application/json
+
+{ "vagaId": 999 }
+
+### apagar candidatura que é de outra pessoa (a 3 é do Bruno) — 404
+DELETE http://localhost:8080/pessoas/1/candidaturas/3
+
+### apagar candidatura da própria pessoa (a 4 é da Carla) — 204
+DELETE http://localhost:8080/pessoas/3/candidaturas/4
+
+### apagar de novo — 404
+DELETE http://localhost:8080/pessoas/3/candidaturas/4
+
+### lote com uma vaga que não existe — 400 em campos.vagaIds, e NADA é gravado (rollback)
+POST http://localhost:8080/pessoas/6/candidaturas/lote
+Content-Type: application/json
+
+{ "vagaIds": [2, 3, 999] }
+
+### conferir: o Fábio continua sem candidaturas — 200 com []
+GET http://localhost:8080/pessoas/6/candidaturas
+
+### lote válido — 201 com duas candidaturas (sem Location)
+POST http://localhost:8080/pessoas/6/candidaturas/lote
+Content-Type: application/json
+
+{ "vagaIds": [2, 3] }
+
+### lote vazio — 400
+POST http://localhost:8080/pessoas/6/candidaturas/lote
+Content-Type: application/json
+
+{ "vagaIds": [] }
+
+### apagar a Ana junto com as candidaturas — 204, com UM "delete from candidatura" no log
+DELETE http://localhost:8080/pessoas/1
+
+### depois disso, as candidaturas dela — 404 (a pessoa não existe mais)
+GET http://localhost:8080/pessoas/1/candidaturas
+
+
+### =========================================================
+### BUSCA (olhe o log: um select só, com where)
 ### =========================================================
 
 ### Dados — 200, 3 vagas
@@ -178,13 +353,28 @@ GET http://localhost:8080/vagas/busca?area=Front-end&aceitaIniciante=true
 ### área sem vagas — 200 com []
 GET http://localhost:8080/vagas/busca?area=Design
 
-### sem filtros — 200, todas
+### por empresa — 200, 3 vagas
+GET http://localhost:8080/vagas/busca?empresa=nuvem-rosa
+
+### por tecnologia (sem diferenciar maiúscula) — 200, 3 vagas
+GET http://localhost:8080/vagas/busca?tecnologia=react
+
+### tecnologia e área — 200
+GET http://localhost:8080/vagas/busca?tecnologia=sql&area=dados
+
+### tecnologia e aceita iniciante — 200
+GET http://localhost:8080/vagas/busca?tecnologia=React&aceitaIniciante=true
+
+### sem filtros — 200, todas (inclusive as que não têm tecnologia)
 GET http://localhost:8080/vagas/busca
+
+### tecnologia com mais de 40 caracteres — 400
+GET http://localhost:8080/vagas/busca?tecnologia=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 
 ### =========================================================
 ### ESTATÍSTICAS
 ### =========================================================
 
-### resumo — 200, contagens somando 12
+### resumo — 200, com porArea, porSenioridade e porEmpresa; 5 selects pequenos, nenhuma vaga lida
 GET http://localhost:8080/estatisticas

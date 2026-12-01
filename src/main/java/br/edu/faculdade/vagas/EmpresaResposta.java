@@ -6,4 +6,8 @@ public record EmpresaResposta(
         String slug,
         String site,
         String descricao
-) { }//guarda a empresa entrada com um id
+) {
+    public static EmpresaResposta de(Empresa e) {
+        return new EmpresaResposta(e.getId(), e.getNome(), e.getSlug(), e.getSite(), e.getDescricao());
+    }
+}

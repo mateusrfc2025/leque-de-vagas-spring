@@ -5,6 +5,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 public class Empresa {
@@ -24,6 +28,11 @@ public class Empresa {
     @Column(length = 1000)
     private String descricao;
 
+    // aula 07: o mesmo vínculo visto pelo lado da empresa. Não vira coluna:
+    // quem manda é Vaga.empresa (mappedBy). Sem cascade: apagar empresa não apaga vagas.
+    @OneToMany(mappedBy = "empresa")
+    private List<Vaga> vagas = new ArrayList<>();
+
     protected Empresa() { }
 
     public Empresa(String nome, String slug, String site, String descricao) {
@@ -38,4 +47,5 @@ public class Empresa {
     public String getSlug() { return slug; }
     public String getSite() { return site; }
     public String getDescricao() { return descricao; }
+    public List<Vaga> vagas() { return vagas; }
 }

@@ -1,6 +1,7 @@
 package br.edu.faculdade.vagas;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -13,13 +14,19 @@ public class BuscaService {
         this.repositorio = repositorio;
     }
 
-    // aula 05: ainda traz todas do banco e filtra em Java. A correção vem na aula 08.
-    public List<VagaResposta> buscar(String area, String senioridade, Boolean aceitaIniciante) {
-        return repositorio.findAll().stream()
-                .filter(v -> area == null || v.area().equalsIgnoreCase(area))
-                .filter(v -> senioridade == null || v.senioridade().equalsIgnoreCase(senioridade))
-                .filter(v -> aceitaIniciante == null || v.aceitaIniciante() == aceitaIniciante)
+    // aula 08: quem filtra é o banco (um select com where). O Java só converte para a resposta.
+    @Transactional(readOnly = true)
+    public List<VagaResposta> buscar(String area, String senioridade, Boolean aceitaIniciante,
+                                     String empresa, String tecnologia) {
+        return repositorio.buscar(vazioViraNull(area), vazioViraNull(senioridade), aceitaIniciante,
+                        vazioViraNull(empresa), vazioViraNull(tecnologia))
+                .stream()
                 .map(VagaResposta::de)
                 .toList();
+    }
+
+    // ?area= (vazio) é tratado como "sem filtro", igual a não mandar o parâmetro
+    private String vazioViraNull(String valor) {
+        return (valor == null || valor.isBlank()) ? null : valor.strip();
     }
 }

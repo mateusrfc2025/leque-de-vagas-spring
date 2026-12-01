@@ -31,8 +31,18 @@ public class BuscaController {
             String senioridade,
 
             @RequestParam(required = false)
-            Boolean aceitaIniciante) {
+            Boolean aceitaIniciante,
 
-        return servico.buscar(area, senioridade, aceitaIniciante);
+            // desafio 07 · frente 4: slug da empresa (exato)
+            @RequestParam(required = false)
+            @Size(max = 60, message = "o slug da empresa passa de 60 caracteres")
+            String empresa,
+
+            // desafio 07 · frente 4: nome da tecnologia (sem diferenciar maiúscula)
+            @RequestParam(required = false)
+            @Size(max = 40, message = "a tecnologia passa de 40 caracteres")
+            String tecnologia) {
+
+        return servico.buscar(area, senioridade, aceitaIniciante, empresa, tecnologia);
     }
 }

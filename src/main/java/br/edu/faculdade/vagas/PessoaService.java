@@ -1,6 +1,7 @@
 package br.edu.faculdade.vagas;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -9,9 +10,11 @@ import java.util.Optional;
 public class PessoaService {
 
     private final PessoaRepository repositorio;
+    private final CandidaturaRepository candidaturas;
 
-    public PessoaService(PessoaRepository repositorio) {
+    public PessoaService(PessoaRepository repositorio, CandidaturaRepository candidaturas) {
         this.repositorio = repositorio;
+        this.candidaturas = candidaturas;
     }
 
     public List<PessoaResposta> listar() {
@@ -35,10 +38,14 @@ public class PessoaService {
         });
     }
 
+    // aula 08 · frente 3: apaga as candidaturas e a pessoa JUNTAS, numa transação.
+    // Se o delete da pessoa falhar, as candidaturas voltam (rollback).
+    @Transactional
     public boolean apagar(Long id) {
         if (!repositorio.existsById(id)) {
             return false;
         }
+        candidaturas.apagarTodasDaPessoa(id);
         repositorio.deleteById(id);
         return true;
     }
