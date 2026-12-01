@@ -125,6 +125,7 @@ Ordenar por campo que não existe dá 400.
 | Lucas Ramalho  | 4 | Busca e números | `BuscaService`, `BuscaController`, `EstatisticasService`, `EstatisticasController` |
 
 
+
 ## Estrutura
 
 ```
