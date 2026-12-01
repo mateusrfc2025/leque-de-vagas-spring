@@ -1,6 +1,9 @@
 package br.edu.faculdade.vagas;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/vagas")
@@ -24,9 +26,12 @@ public class VagaController {
         this.servico = servico;
     }
 
+    // Aula 08 · frente 1: ?page=0&size=5&sort=titulo,asc. Padrão: 5 por página, por id.
+    // O teto de size (20) está no application.properties.
     @GetMapping
-    public List<VagaResposta> listar() {
-        return servico.listar();
+    public Pagina<VagaResposta> listar(
+            @PageableDefault(size = 5, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
+        return servico.listar(pageable);
     }
 
     @GetMapping("/{id}")
